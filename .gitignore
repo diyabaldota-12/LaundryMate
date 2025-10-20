@@ -1,36 +1,59 @@
-# Root .gitignore - ignore node modules, build outputs, env files, and OS artifacts
-
-# Node modules
+# Dependencies
 /node_modules
-/backend/node_modules
 /frontend/node_modules
+/backend/node_modules
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # Build outputs
 /build
 /frontend/build
+/backend/build
+/dist
 
-# Environment files
-.env
-*.env
-frontend/.env
-
-# Logs
+# Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# OS files
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
 .DS_Store
 
-# IDE/editor
-.vscode
-.idea
-*.suo
-*.ntvs*
-*.njsproj
+# Testing
+/coverage
+/frontend/coverage
+/backend/coverage
 
 # Misc
-dist
-coverage
+.DS_Store
+*.pem
+.eslintcache
 
-# Ignore the frontend's local ignore file is still fine; root covers main items
+# Local development SSL certificates
+*.key
+*.crt
+*.pem
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
