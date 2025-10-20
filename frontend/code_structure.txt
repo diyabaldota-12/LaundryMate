@@ -1,0 +1,58 @@
+# Project Hierarchy & Code Descriptions
+
+## Project Structure
+
+frontend/
+├── public/           # Static assets (images, icons, manifest, etc.)
+├── src/              # Main React source code
+│   ├── App.js        # Main app component, sets up routing
+│   ├── App.css       # Global styles
+│   ├── index.js      # Entry point, renders App
+│   ├── index.css     # Global CSS
+│   ├── components/   # Reusable React components
+│   │   ├── AddLaundry.js        # Form for creating new laundry orders
+│   │   ├── CreateOrder.js       # (If present) Handles order creation
+│   │   ├── ErrorBoundary.js     # Error boundary for catching UI errors
+│   │   ├── Feedback.js          # Feedback form for user reviews
+│   │   ├── Footer.js            # Footer section with contact/social links
+│   │   ├── Hero.js              # Landing page hero section
+│   │   ├── LaundryDashboard.js  # (If present) Dashboard for laundry stats
+│   │   ├── LaundryPortal.js     # Main portal for managing laundry orders (table, stats)
+│   │   ├── Login.js             # Login form
+│   │   ├── Navbar.js            # Top navigation bar
+│   │   ├── Services.js          # Services offered (wash, iron, etc.)
+│   │   ├── Signup.js            # Signup form
+│   │   ├── TeamSection.js       # Team member showcase
+│   │   ├── VerifyToken.js       # Token verification for order pickup
+│   │   └── ...                  # Other UI components
+│   ├── reportWebVitals.js       # Performance reporting
+│   ├── setupTests.js            # Test setup
+│   └── ...                      # Other files
+├── package.json      # Project dependencies and scripts
+├── tailwind.config.js# Tailwind CSS config
+├── postcss.config.js # PostCSS config
+└── README.md         # Project documentation
+
+## Main Component Descriptions
+
+- App.js: Root component, sets up routes and renders main pages/components.
+- Navbar.js: Responsive navigation bar for page links and login/signup.
+- Footer.js: Footer with contact info and social links.
+- Hero.js: Landing page hero section (intro, call to action).
+- Services.js: Lists laundry services offered, with features and pricing.
+- TeamSection.js: Displays team members, their roles, and contributions.
+- LaundryPortal.js: Main dashboard for laundry orders, stats, and order table.
+- AddLaundry.js: Form for creating new laundry orders, calculates cost.
+- Feedback.js: User feedback form, rating and comments.
+- Login.js / Signup.js: Authentication forms for users.
+- ErrorBoundary.js: Catches and displays UI errors gracefully.
+- VerifyToken.js: Used for verifying order pickup tokens.
+
+## Hierarchy
+- App.js is the root, rendering Navbar, Footer, and routed pages/components.
+- Pages (e.g., LaundryPortal, Hero, Services) use components for UI sections.
+- LaundryPortal.js manages AddLaundry.js and the orders table.
+- All components are in src/components for modularity and reuse.
+
+---
+This file summarizes the frontend code structure and the role of each main file/component.
