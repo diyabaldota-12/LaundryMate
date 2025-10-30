@@ -13,7 +13,7 @@ export default function CustomerDashboard() {
   useEffect(() => {
     if (!token || !customerEmail) return;
 
-    // Fetch customer’s orders
+    // ✅ Fetch customer's orders
     axios
       .get("http://localhost:5000/api/customer/my-orders", {
         params: { email: customerEmail },
@@ -22,7 +22,7 @@ export default function CustomerDashboard() {
       .then((res) => setOrders(res.data))
       .catch((err) => console.error("Error fetching orders:", err));
 
-    // Fetch all laundries
+    // ✅ Fetch available laundries
     axios
       .get("http://localhost:5000/api/customer/laundries")
       .then((res) => setLaundries(res.data))
@@ -36,9 +36,77 @@ export default function CustomerDashboard() {
     navigate("/");
   };
 
+  // ✅ Load Razorpay Script dynamically
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  // ✅ Handle Payment
+  const handlePayment = async (orderData) => {
+    const res = await loadRazorpayScript();
+    if (!res) {
+      alert("Razorpay SDK failed to load. Are you online?");
+      return;
+    }
+
+    try {
+      // 1️⃣ Create order in backend
+      const { data: order } = await axios.post(
+        "http://localhost:5000/api/payment/create-order",
+        { totalCost: orderData.totalCost, _id: orderData._id }
+      );
+
+      // 2️⃣ Razorpay options
+      const options = {
+        key: process.env.REACT_APP_RAZORPAY_KEY_ID, // from your .env file
+        amount: order.amount,
+        currency: order.currency,
+        name: "LaundryMate",
+        description: "Laundry Service Payment",
+        order_id: order.id,
+        handler: async function (response) {
+          try {
+            // 3️⃣ Verify payment with backend
+            await axios.post("http://localhost:5000/api/payment/verify-payment", {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              orderId: orderData._id, // MongoDB order ID
+            });
+
+            alert("Payment successful and order updated!");
+            window.location.reload();
+          } catch (error) {
+            console.error("Verification failed:", error);
+            alert("Payment verification failed!");
+          }
+        },
+        prefill: {
+          name: "Customer",
+          email: localStorage.getItem("laundryEmail"),
+        },
+        theme: {
+          color: "#e4b0a6",
+        },
+      };
+
+      const paymentObject = new window.Razorpay(options);
+      paymentObject.open();
+    } catch (error) {
+      console.error("Payment error:", error);
+      alert("Payment initiation failed. Try again.");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* ✅ Top Navbar */}
+      {/* ✅ Navbar */}
       <div className="bg-[#e4b0a6] flex justify-between items-center px-8 py-4 shadow-md">
         <h1 className="text-3xl font-bold text-white">Customer Dashboard</h1>
         <button
@@ -50,7 +118,7 @@ export default function CustomerDashboard() {
       </div>
 
       <div className="p-8">
-        {/* ✅ My Orders Section */}
+        {/* ✅ My Orders */}
         <section className="mb-12">
           <h2 className="text-2xl font-bold text-gray-700 mb-4">
             My Laundry Orders
@@ -79,22 +147,35 @@ export default function CustomerDashboard() {
                   </p>
                   <p className="text-gray-600">
                     <strong>Status:</strong>{" "}
-                    <span className="font-medium text-blue-600">
-                      {order.laundryStatus}
+                    <span
+                      className={`font-medium ${
+                        order.paymentStatus === "Paid"
+                          ? "text-green-600"
+                          : "text-red-500"
+                      }`}
+                    >
+                      {order.paymentStatus || "Pending"}
                     </span>
                   </p>
+                  {order.paymentStatus !== "Paid" && (
+                    <button
+                      onClick={() => handlePayment(order)}
+                      className="bg-[#e4b0a6] text-white px-4 py-2 mt-3 rounded hover:bg-[#d69b8f]"
+                    >
+                      Pay Now
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </section>
 
-        {/* ✅ Available Laundries Section */}
+        {/* ✅ Available Laundries */}
         <section>
           <h2 className="text-2xl font-bold text-gray-700 mb-4">
             Available Laundries
           </h2>
-
           {laundries.length === 0 ? (
             <p className="text-gray-500">No laundries found.</p>
           ) : (
