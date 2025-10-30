@@ -1,9 +1,21 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom"; // ✅ import Link for routing
+import { Link } from "react-router-dom";
 import axios from "axios";
 
 export default function Signup() {
-  const [form, setForm] = useState({ email: "", password: "", role: "customer" });
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+    role: "customer",
+    name: "",
+    shopName: "",
+    phone: "",
+    address: "",
+    openingHours: "",
+    description: "",
+    imageUrl: ""
+  });
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -27,8 +39,8 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center" id="Signup">
-      <div className={`p-8 rounded-lg shadow-xl w-[350px] text-center bg-white`}>
+    <div className="min-h-screen flex items-center justify-center bg-gray-100" id="Signup">
+      <div className="p-8 rounded-lg shadow-xl w-[400px] text-center bg-white">
         <h2 className="text-2xl font-bold text-pink-900 mb-4">Sign Up</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <input
@@ -37,6 +49,14 @@ export default function Signup() {
             className="p-2 w-full border rounded"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
+            required
+          />
+          <input
+            type="text"
+            placeholder="Name"
+            className="p-2 w-full border rounded"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
           />
           <input
@@ -55,6 +75,61 @@ export default function Signup() {
             <option value="customer">Customer</option>
             <option value="laundry_person">Laundry Person</option>
           </select>
+
+          {/* Additional fields for Laundry Person */}
+          {form.role === "laundry_person" && (
+            <>
+              <input
+                type="text"
+                placeholder="Shop Name"
+                className="p-2 w-full border rounded"
+                value={form.shopName}
+                onChange={(e) => setForm({ ...form, shopName: e.target.value })}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Phone"
+                className="p-2 w-full border rounded"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Address"
+                className="p-2 w-full border rounded"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Opening Hours"
+                className="p-2 w-full border rounded"
+                value={form.openingHours}
+                onChange={(e) => setForm({ ...form, openingHours: e.target.value })}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Description"
+                className="p-2 w-full border rounded"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Image URL"
+                className="p-2 w-full border rounded"
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                required
+              />
+            </>
+          )}
+
           <button
             className="bg-pink-700 text-white px-4 py-2 rounded w-full hover:bg-pink-800 transition"
             disabled={loading}
@@ -63,7 +138,6 @@ export default function Signup() {
           </button>
         </form>
 
-        {/* ✅ Link to Login Page */}
         <p className="mt-4 text-sm text-gray-700">
           Already have an account?{" "}
           <Link to="/login" className="text-pink-700 font-semibold hover:underline">

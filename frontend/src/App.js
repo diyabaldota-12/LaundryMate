@@ -7,15 +7,16 @@ import Services from "./components/Services";
 import TeamSection from "./components/TeamSection";
 import Feedback from "./components/Feedback";
 import Footer from "./components/Footer";
-// ThemeToggle removed during revert
 import Signup from "./components/Signup";
 import Login from "./components/Login";
 import CreateOrder from "./components/CreateOrder";
 import VerifyToken from "./components/VerifyToken";
 import LaundryPortal from "./components/LaundryPortal";
-// import CustomerDashboard from "./components/CustomerDashboard";
+import CustomerDashboard from "./components/CustomerDashboard";
+import LaundryDetails from "./components/LaundryDetails"; // ✅ New page for laundry info
 import ErrorBoundary from "./components/ErrorBoundary";
 
+// ✅ Simple Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRole }) => {
   const token = localStorage.getItem("token");
   const role = localStorage.getItem("role");
@@ -50,7 +51,25 @@ export default function App() {
           <Route path="/signup" element={<><Navbar /><Signup /></>} />
           <Route path="/login" element={<><Navbar /><Login /></>} />
 
-          {/* ✅ Laundry Portal (protected) */}
+          {/* ✅ Customer Section */}
+          <Route
+            path="/customer-dashboard"
+            element={
+              <ProtectedRoute allowedRole="customer">
+                <CustomerDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/laundry/:id"
+            element={
+              <ProtectedRoute allowedRole="customer">
+                <LaundryDetails />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ✅ Laundry Section */}
           <Route
             path="/laundry-portal"
             element={
@@ -64,7 +83,7 @@ export default function App() {
           <Route path="/create-order" element={<><Navbar /><CreateOrder /></>} />
           <Route path="/verify-token" element={<><Navbar /><VerifyToken /></>} />
 
-          {/* ✅ Catch-all route */}
+          {/* ✅ Catch-all */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>

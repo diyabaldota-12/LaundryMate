@@ -2,10 +2,11 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 
+// Register user (customer or laundry_person)
 export const registerUser = async (req, res) => {
   try {
-     console.log("Signup request body:", req.body);
-    const { email, password, role } = req.body;
+    console.log("Signup request body:", req.body);
+    const { email, password, role, name, shopName, phone, address, openingHours, description, imageUrl } = req.body;
 
     // Check if user exists
     const existingUser = await User.findOne({ email });
@@ -14,8 +15,21 @@ export const registerUser = async (req, res) => {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Build user object
+    const userData = { email, password: hashedPassword, role, name };
+
+    // Add extra fields if role is laundry_person
+    if (role === "laundry_person") {
+      userData.shopName = shopName;
+      userData.phone = phone;
+      userData.address = address;
+      userData.openingHours = openingHours;
+      userData.description = description;
+      userData.imageUrl = imageUrl;
+    }
+
     // Create new user
-    const user = await User.create({ email, password: hashedPassword, role });
+    const user = await User.create(userData);
 
     // Generate token
     const token = jwt.sign(
@@ -32,11 +46,12 @@ export const registerUser = async (req, res) => {
       role: user.role
     });
   } catch (error) {
-     console.error("Signup error:", error.message);
+    console.error("Signup error:", error.message);
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 
+// Login user
 export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -51,18 +66,19 @@ export const loginUser = async (req, res) => {
 
     // Generate token
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id, role: user.role , email : user.email},
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
-
     console.log("Generated Token:", token);
-
     res.json({
       message: "Login successful",
       token,
-      role: user.role
+      role: user.role,
+      email :user.email
     });
+
+    
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }

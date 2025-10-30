@@ -17,25 +17,32 @@ export default function LaundryPortal() {
 
   // Fetch all orders
   const fetchOrders = async () => {
-    try {
-      const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
-      const res = await axios.get(`${API_BASE_URL}/api/orders`);
-      setOrders(res.data);
-      
-      // Calculate stats
-      const total = res.data.length;
-      const pending = res.data.filter(order => order.laundryStatus === "In Progress").length;
-      const completed = res.data.filter(order => order.laundryStatus === "Done").length;
-      const revenue = res.data.reduce((sum, order) => sum + (order.totalCost || 0), 0);
-      
-      setStats({ total, pending, completed, revenue });
+  try {
+    const laundryEmail = localStorage.getItem("laundryEmail");
+    if (!laundryEmail) {
+      setError("Laundry not logged in.");
       setLoading(false);
-    } catch (err) {
-      console.log(err);
-      setError("Failed to fetch orders.");
-      setLoading(false);
+      return;
     }
-  };
+
+    const res = await axios.post(`http://localhost:5000/api/orders/laundry/${laundryEmail}`);
+    setOrders(res.data);
+
+    // Calculate stats
+    const total = res.data.length;
+    const pending = res.data.filter(order => order.laundryStatus === "In Progress").length;
+    const completed = res.data.filter(order => order.laundryStatus === "Done").length;
+    const revenue = res.data.reduce((sum, order) => sum + (order.totalCost || 0), 0);
+
+    setStats({ total, pending, completed, revenue });
+    setLoading(false);
+  } catch (err) {
+    console.error(err);
+    setError("Failed to fetch orders.");
+    setLoading(false);
+  }
+};
+
 
   useEffect(() => {
     fetchOrders();

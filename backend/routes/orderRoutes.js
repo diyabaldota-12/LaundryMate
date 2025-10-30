@@ -3,13 +3,15 @@ import {
   createOrder, 
   getOrders, 
   markOrderDone, 
-  verifyPickupToken 
+  verifyPickupToken,
+  getOrdersByLaundryId
 } from "../controllers/orderController.js";
 
 const router = express.Router();
 
 // ✅ Fetch all orders
 router.get("/", getOrders);
+
 
 // ✅ Create new order
 router.post("/create-order", createOrder);
@@ -19,6 +21,9 @@ router.patch("/:id/mark-done", markOrderDone);
 
 // ✅ Verify pickup token
 router.post("/verify-token", verifyPickupToken);
+
+router.post("/laundry/:laundryEmail" , getOrdersByLaundryId);
+
 // Add to orderRoutes.js temporarily
 router.post("/test-create", async (req, res) => {
   try {

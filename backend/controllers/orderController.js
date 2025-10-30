@@ -1,51 +1,25 @@
 import Order from "../models/Order.js";
+import User from "../models/User.js";
 import { generateUniqueToken } from "../utils/tokenGenerator.js";
 
 // Create new laundry order
 export const createOrder = async (req, res) => {
   try {
-    console.log("Received order data:", req.body);
-    
-    const { 
-      customerName, 
-      phone, 
-      items, 
-      clothesWeight, 
-      blanketWeight, 
-      shoesCount, 
-      serviceType, 
-      paymentStatus, 
-      weight, 
-      totalCost 
-    } = req.body;
+    const { customerName, email, laundryEmail ,phone, items, clothesWeight, blanketWeight, shoesCount, serviceType, paymentStatus, weight, totalCost } = req.body;
 
-    // Validate required fields
-    if (!customerName || !phone || !items || !serviceType) {
-      return res.status(400).json({ 
-        message: "Missing required fields: customerName, phone, items, serviceType" 
-      });
+    if (!customerName || !email || !phone || !items || !serviceType || !laundryEmail) {
+      return res.status(400).json({ message: "Missing required fields" });
     }
 
-    // Ensure items is an array
     const itemsArray = Array.isArray(items) ? items : [items].filter(Boolean);
-    
-    if (itemsArray.length === 0) {
-      return res.status(400).json({ message: "At least one item is required" });
-    }
-
-    // Validate that at least one weight/count is provided
-    if ((!clothesWeight || clothesWeight <= 0) && 
-        (!blanketWeight || blanketWeight <= 0) && 
-        (!shoesCount || shoesCount <= 0)) {
-      return res.status(400).json({ 
-        message: "Please provide weight/count for at least one item type" 
-      });
-    }
+    if (itemsArray.length === 0) return res.status(400).json({ message: "At least one item is required" });
 
     const token = await generateUniqueToken(Order);
 
     const order = new Order({
       customerName,
+      email,
+      laundryEmail,
       phone,
       items: itemsArray,
       weight: parseFloat(weight) || 0,
@@ -53,37 +27,38 @@ export const createOrder = async (req, res) => {
       totalCost: parseInt(totalCost) || 0,
       paymentStatus: paymentStatus || "Pending",
       pickupToken: token,
-      // Store detailed weights for record keeping
       detailedWeights: {
-        clothesWeight: clothesWeight ? parseFloat(clothesWeight) : 0,
-        blanketWeight: blanketWeight ? parseFloat(blanketWeight) : 0,
-        shoesCount: shoesCount ? parseInt(shoesCount) : 0
+        clothesWeight: parseFloat(clothesWeight) || 0,
+        blanketWeight: parseFloat(blanketWeight) || 0,
+        shoesCount: parseInt(shoesCount) || 0
       }
     });
 
     await order.save();
 
-    res.status(201).json({ 
-      message: "Order created successfully", 
-      pickupToken: token, 
-      orderId: order._id,
-      totalCost: order.totalCost,
-      totalWeight: order.weight
-    });
+    res.status(201).json({ message: "Order created successfully", order });
   } catch (error) {
     console.error("Order creation error:", error);
-    res.status(500).json({ 
-      message: "Error creating order", 
-      error: error.message 
-    });
+    res.status(500).json({ message: "Error creating order", error: error.message });
   }
 };
+
 
 // Get all orders
 export const getOrders = async (req, res) => {
   try {
     const orders = await Order.find().sort({ createdAt: -1 });
     res.json(orders);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching orders", error: error.message });
+  }
+};
+
+export const getOrdersByLaundryId = async (req, res) => {
+  try {
+    const { laundryEmail } = req.params;
+    const orders = await Order.find({ laundryEmail }).sort({ createdAt: -1 });
+    res.status(200).json(orders);
   } catch (error) {
     res.status(500).json({ message: "Error fetching orders", error: error.message });
   }
@@ -128,3 +103,7 @@ export const verifyPickupToken = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+
+
+

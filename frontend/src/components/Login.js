@@ -19,6 +19,7 @@ export default function Login() {
       // ✅ Save token & role
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
+      localStorage.setItem("laundryEmail", res.data.email);
 
       setMessage("Login successful!");
 
