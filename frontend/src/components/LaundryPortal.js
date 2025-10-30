@@ -26,14 +26,14 @@ export default function LaundryPortal() {
   // Fetch all orders
   const fetchOrders = async () => {
     try {
-      const laundryEmail = localStorage.getItem("laundryEmail");
-      if (!laundryEmail) {
+      const userEmail = localStorage.getItem("userEmail");
+      if (!userEmail) {
         setError("Laundry not logged in.");
         setLoading(false);
         return;
       }
 
-      const res = await axios.post(`http://localhost:5000/api/orders/laundry/${laundryEmail}`);
+      const res = await axios.post(`http://localhost:5000/api/orders/laundry/${userEmail}`);
       setOrders(res.data);
 
       // Calculate stats
@@ -148,10 +148,10 @@ export default function LaundryPortal() {
                     <form onSubmit={async (e) => {
                       e.preventDefault();
                       try {
-                        const laundryEmail = localStorage.getItem("laundryEmail");
+                        const userEmail = localStorage.getItem("userEmail");
                         const response = await axios.post(`http://localhost:5000/api/laundry/timing-update`, {
                           ...timingForm,
-                          email: laundryEmail
+                          email: userEmail
                         });
                         setShowTimingModal(false);
                         alert("Timing updated successfully!");
