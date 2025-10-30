@@ -5,6 +5,10 @@ import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
+import timingRoutes from "./routes/timingRoutes.js";
+import profileRoutes from "./routes/profileRoutes.js";
+import imageRoutes from "./routes/imageRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -20,7 +24,11 @@ app.get("/", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
-app.use("/api/customer", customerRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/timings", timingRoutes);
+app.use("/api/profile", profileRoutes);
+app.use("/api/images", imageRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 
 const PORT = process.env.PORT || 5000;

@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import Sidebar from "./Sidebar";
+import { useAuth } from '../contexts/AuthContext';
 
 export default function CustomerDashboard() {
   const [orders, setOrders] = useState([]);
   const [laundries, setLaundries] = useState([]);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const token = localStorage.getItem("token");
   const customerEmail = localStorage.getItem("laundryEmail");
@@ -25,7 +28,10 @@ export default function CustomerDashboard() {
     // Fetch all laundries
     axios
       .get("http://localhost:5000/api/customer/laundries")
-      .then((res) => setLaundries(res.data))
+      .then((res) => {
+        console.log("Fetched laundries:", res.data);
+        setLaundries(res.data);
+      })
       .catch((err) => console.error("Error fetching laundries:", err));
   }, [token, customerEmail]);
 
@@ -37,17 +43,9 @@ export default function CustomerDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* ✅ Top Navbar */}
-      <div className="bg-[#e4b0a6] flex justify-between items-center px-8 py-4 shadow-md">
-        <h1 className="text-3xl font-bold text-white">Customer Dashboard</h1>
-        <button
-          onClick={handleLogout}
-          className="bg-white text-[#e4b0a6] px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition"
-        >
-          Logout
-        </button>
-      </div>
+    <div className="flex min-h-screen">
+      <Sidebar user={user} />
+      <div className="flex-1 bg-gray-50">
 
       <div className="p-8">
         {/* ✅ My Orders Section */}
@@ -106,9 +104,13 @@ export default function CustomerDashboard() {
                   onClick={() => navigate(`/laundry/${laundry._id}`)}
                 >
                   <img
-                    src={laundry.imageUrl}
+                    src={laundry.imageUrl || 'https://via.placeholder.com/400x300?text=Laundry+Shop'}
                     alt={laundry.shopName}
                     className="w-full h-48 object-cover rounded-t-2xl"
+                    onError={(e) => {
+                      console.log('Image failed to load:', laundry.imageUrl);
+                      e.target.src = 'https://via.placeholder.com/400x300?text=Laundry+Shop';
+                    }}
                   />
                   <div className="p-4 text-center">
                     <h3 className="text-lg font-semibold text-[#e4b0a6]">
@@ -121,6 +123,7 @@ export default function CustomerDashboard() {
             </div>
           )}
         </section>
+      </div>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -14,15 +15,25 @@ import VerifyToken from "./components/VerifyToken";
 import LaundryPortal from "./components/LaundryPortal";
 import CustomerDashboard from "./components/CustomerDashboard";
 import LaundryDetails from "./components/LaundryDetails"; // ✅ New page for laundry info
+import AnalyticsDashboard from "./components/AnalyticsDashboard"; // ✅ Analytics Dashboard
 import ErrorBoundary from "./components/ErrorBoundary";
 
 // ✅ Simple Protected Route Wrapper
 const ProtectedRoute = ({ children, allowedRole }) => {
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
-
-  if (!token) return <Navigate to="/login" replace />;
-  if (allowedRole && role !== allowedRole) return <Navigate to="/" replace />;
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+  
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (allowedRole && user.type !== allowedRole) {
+    console.log('Access denied:', { required: allowedRole, actual: user.type });
+    return <Navigate to="/" replace />;
+  }
 
   return children;
 };
@@ -30,8 +41,9 @@ const ProtectedRoute = ({ children, allowedRole }) => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <Router>
-        <Routes>
+      <AuthProvider>
+        <Router>
+          <Routes>
           {/* ✅ Home Page */}
           <Route
             path="/"
@@ -78,6 +90,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/analytics"
+            element={
+              <ProtectedRoute allowedRole="laundry_person">
+                <AnalyticsDashboard />
+              </ProtectedRoute>
+            }
+          />
 
           {/* ✅ Utility Pages */}
           <Route path="/create-order" element={<><Navbar /><CreateOrder /></>} />
@@ -87,6 +107,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

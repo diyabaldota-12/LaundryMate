@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,10 +18,11 @@ export default function Login() {
     try {
       const res = await axios.post("http://localhost:5000/api/auth/login", form);
 
-      // ✅ Save token & role
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("role", res.data.role);
-      localStorage.setItem("laundryEmail", res.data.email);
+      // Use AuthContext to handle login
+      login({
+        email: res.data.email,
+        type: res.data.role
+      }, res.data.token);
 
       setMessage("Login successful!");
 
