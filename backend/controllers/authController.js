@@ -32,9 +32,12 @@ export const registerUser = async (req, res) => {
     const user = await User.create(userData);
 
     // Generate token
+    const jwtSecret = process.env.JWT_SECRET || "dev_jwt_secret";
+    if (!process.env.JWT_SECRET) console.warn("⚠️ JWT_SECRET not set. Using development fallback secret. Do NOT use in production.");
+
     const token = jwt.sign(
       { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: "1d" }
     );
 
@@ -65,9 +68,12 @@ export const loginUser = async (req, res) => {
     if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
     // Generate token
+    const jwtSecret = process.env.JWT_SECRET || "dev_jwt_secret";
+    if (!process.env.JWT_SECRET) console.warn("⚠️ JWT_SECRET not set. Using development fallback secret. Do NOT use in production.");
+
     const token = jwt.sign(
       { id: user._id, role: user.role , email : user.email},
-      process.env.JWT_SECRET,
+      jwtSecret,
       { expiresIn: "1d" }
     );
     console.log("Generated Token:", token);

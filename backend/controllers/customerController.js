@@ -37,7 +37,7 @@ export const getAllLaundries = async (req, res) => {
   try {
     const laundries = await User.find(
       { role: "laundry_person" },
-      "shopName name email phone address openingHours description imageLink"
+      "shopName name email phone address openingHours description imageUrl"
     ); // select only needed fields
     res.status(200).json(laundries);
   } catch (error) {
@@ -48,19 +48,26 @@ export const getAllLaundries = async (req, res) => {
 
 export const getLaundryById = async (req, res) => {
   try {
-    const { id } = req.params;
+    const { id } = req.params; // this 'id' can now be an email
+    console.log("Fetching laundry details for ID/email:", id);
 
-    const laundry = await User.findById(id).select(
-      "shopName name email phone address openingHours description imageUrl"
+    // 🔥 Search by email instead of ObjectId
+    const laundry = await User.findOne({ email: id, role: "laundry_person" }).select(
+      "_id shopName name email phone address openingHours description imageUrl"
     );
 
     if (!laundry) {
+      console.log("No laundry found for:", id);
       return res.status(404).json({ message: "Laundry not found" });
     }
 
+    console.log("Found laundry:", laundry.email);
     res.status(200).json(laundry);
   } catch (error) {
     console.error("Error fetching laundry details:", error);
-    res.status(500).json({ message: "Error fetching laundry details", error: error.message });
+    res.status(500).json({
+      message: "Error fetching laundry details",
+      error: error.message,
+    });
   }
 };

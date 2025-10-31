@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import AddLaundry from "./AddLaundry";
+import Sidebar from "./Sidebar";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function LaundryPortal() {
+  const [showTimingModal, setShowTimingModal] = useState(false);
+  const [timingForm, setTimingForm] = useState({
+    status: "open",
+    message: "",
+    updatedOpeningHours: "",
+    expectedOpenTime: "",
+  });
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -12,29 +21,29 @@ export default function LaundryPortal() {
     completed: 0,
     revenue: 0,
   });
-  const darkMode = false;
+  const { user } = useAuth();
+
 
   // ✅ Fetch all orders for this laundry
   const fetchOrders = async () => {
     try {
-      const laundryEmail = localStorage.getItem("laundryEmail");
-      if (!laundryEmail) {
+      const userEmail =
+        user?.email ||
+        localStorage.getItem("userEmail") ||
+        localStorage.getItem("laundryEmail");
+
+      if (!userEmail) {
         setError("Laundry not logged in.");
         setLoading(false);
         return;
       }
 
       const res = await axios.post(
-        `http://localhost:5000/api/orders/laundry/${laundryEmail}`
+        `http://localhost:5000/api/orders/laundry/${userEmail}`
       );
+      setOrders(res.data);
 
-      // ✅ Filter out only "In Progress" orders for the list
-      const inProgressOrders = res.data.filter(
-        (order) => order.laundryStatus === "In Progress"
-      );
-      setOrders(inProgressOrders);
-
-      // ✅ Compute stats for dashboard
+      // Compute stats
       const total = res.data.length;
       const pending = res.data.filter(
         (order) => order.laundryStatus === "In Progress"
@@ -56,15 +65,12 @@ export default function LaundryPortal() {
     }
   };
 
-  useEffect(() => {
-    fetchOrders();
-  }, []);
-
+  // ✅ Triggered when a new order is added
   const handleOrderAdded = () => {
     fetchOrders();
   };
 
-  // ✅ Mark order as done (only for paid)
+  // ✅ Mark order as Done (only if Paid)
   const markDone = async (id) => {
     try {
       const API_BASE_URL =
@@ -76,171 +82,207 @@ export default function LaundryPortal() {
     }
   };
 
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const inProgressOrders = orders.filter(
+    (order) => order.laundryStatus === "In Progress"
+  );
+
   return (
-    <div
-      className={`min-h-screen p-4 lg:p-6 transition-colors duration-300 ${
-        darkMode
-          ? "bg-gray-900 text-gray-100"
-          : "bg-gradient-to-br from-gray-50 to-blue-50 text-gray-900"
-      }`}
-    >
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-6 lg:mb-8">
-          <div className="text-left">
-            <h1 className="text-2xl lg:text-4xl font-bold mb-2 lg:mb-3">
-              Laundry Management Portal
-            </h1>
-            <p className="text-sm lg:text-lg">
-              Manage all laundry orders in one place
+    <div className="flex min-h-screen bg-gray-50 text-gray-900">
+      <Sidebar user={user} />
+
+      <div className="flex-1 p-8">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">Laundry Management Portal</h1>
+            <p className="text-gray-600">
+              Manage all laundry orders and shop details here.
             </p>
           </div>
-        </div>
 
-        {/* ✅ Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-6 lg:mb-8">
-          <StatCard
-            title="Total Orders"
-            value={stats.total}
-            color="blue"
-            darkMode={darkMode}
-          />
-          <StatCard
-            title="Pending"
-            value={stats.pending}
-            color="yellow"
-            darkMode={darkMode}
-          />
-          <StatCard
-            title="Completed"
-            value={stats.completed}
-            color="green"
-            darkMode={darkMode}
-          />
-          <StatCard
-            title="Revenue"
-            value={`₹${stats.revenue}`}
-            color="purple"
-            darkMode={darkMode}
-          />
-        </div>
 
-        <div className="flex flex-col xl:flex-row gap-6 lg:gap-8">
-          {/* Add Laundry Form */}
-          <div className="xl:w-1/3">
-            <div
-              className={
-                darkMode ? "bg-gray-800 rounded-xl shadow-lg p-4" : ""
-              }
-            >
-              <AddLaundry onAdded={handleOrderAdded} />
-            </div>
+          {/* ✅ Stats */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <StatCard title="Total Orders" value={stats.total} color="blue" />
+            <StatCard title="Pending" value={stats.pending} color="yellow" />
+            <StatCard title="Completed" value={stats.completed} color="green" />
+            <StatCard title="Revenue" value={`₹${stats.revenue}`} color="purple" />
           </div>
 
-          {/* ✅ Orders Table */}
-          <div className="xl:w-2/3">
-            <div
-              className={
-                darkMode
-                  ? "bg-gray-800 rounded-xl shadow-lg overflow-hidden"
-                  : "bg-white rounded-xl shadow-lg overflow-hidden"
-              }
-            >
-              <div
-                className={`px-4 lg:px-6 py-4 border-b ${
-                  darkMode ? "border-gray-700" : "border-gray-200"
-                }`}
-              >
-                <h2
-                  className={`text-lg lg:text-xl font-bold ${
-                    darkMode ? "text-blue-200" : "text-gray-800"
-                  }`}
-                >
-                  In Progress Orders
-                </h2>
-                <p
-                  className={`text-xs lg:text-sm ${
-                    darkMode ? "text-gray-300" : "text-gray-600"
-                  }`}
-                >
-                  Only showing ongoing orders
-                </p>
+          <div className="flex flex-col xl:flex-row gap-8">
+            {/* Left Column */}
+            <div className="xl:w-1/3">
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <div className="mb-6">
+                  <button
+                    onClick={() => setShowTimingModal(true)}
+                    className="w-full py-3 px-4 rounded-lg font-medium text-white bg-[#e4b0a6] hover:bg-[#d89f95] transition-colors"
+                  >
+                    Update Laundry Timing
+                  </button>
+                </div>
+                <AddLaundry onAdded={handleOrderAdded} />
               </div>
 
-              <div className="p-3 lg:p-6">
-                {loading ? (
-                  <div className="text-center py-6">Loading...</div>
-                ) : error ? (
-                  <div className="text-center text-red-600 py-6">{error}</div>
-                ) : orders.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    No active (In Progress) orders.
+              {/* ✅ Timing Modal */}
+              {showTimingModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                  <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+                    <h2 className="text-xl font-bold mb-4 text-gray-800">
+                      Update Laundry Timing
+                    </h2>
+
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        try {
+                          const userEmail =
+                            user?.email ||
+                            localStorage.getItem("userEmail") ||
+                            localStorage.getItem("laundryEmail");
+
+                          await axios.post(
+                            `http://localhost:5000/api/laundry/timing-update`,
+                            { ...timingForm, email: userEmail }
+                          );
+                          setShowTimingModal(false);
+                          alert("Timing updated successfully!");
+                        } catch (error) {
+                          console.error("Error updating timing:", error);
+                          alert("Error updating timing");
+                        }
+                      }}
+                    >
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block mb-2 text-sm font-medium text-gray-700">
+                            Status
+                          </label>
+                          <select
+                            value={timingForm.status}
+                            onChange={(e) =>
+                              setTimingForm({ ...timingForm, status: e.target.value })
+                            }
+                            className="w-full p-2 border rounded-lg bg-white text-gray-800"
+                          >
+                            <option value="open">Open</option>
+                            <option value="closed">Closed</option>
+                            <option value="delayed">Delayed Opening</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block mb-2 text-sm font-medium text-gray-700">
+                            Message (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={timingForm.message}
+                            onChange={(e) =>
+                              setTimingForm({ ...timingForm, message: e.target.value })
+                            }
+                            placeholder="E.g., Closed for maintenance"
+                            className="w-full p-2 border rounded-lg"
+                          />
+                        </div>
+
+                        {timingForm.status !== "open" && (
+                          <div>
+                            <label className="block mb-2 text-sm font-medium text-gray-700">
+                              Expected Open Time
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={timingForm.expectedOpenTime}
+                              onChange={(e) =>
+                                setTimingForm({
+                                  ...timingForm,
+                                  expectedOpenTime: e.target.value,
+                                })
+                              }
+                              className="w-full p-2 border rounded-lg"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-6 flex justify-end space-x-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowTimingModal(false)}
+                          className="px-4 py-2 rounded-lg bg-gray-200 text-gray-800 hover:bg-gray-300"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+                        >
+                          Update Timing
+                        </button>
+                      </div>
+                    </form>
                   </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[800px]">
-                      <thead>
-                        <tr className="bg-gray-50">
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Customer
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Items
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Service
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Cost
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Payment
-                          </th>
-                          <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500">
-                            Action
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {orders.map((order) => (
-                          <tr key={order._id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 font-medium">
-                              {order.customerName}
-                            </td>
-                            <td className="px-4 py-3 text-sm">
-                              {order.items.join(", ")}
-                            </td>
-                            <td className="px-4 py-3">{order.serviceType}</td>
-                            <td className="px-4 py-3 font-semibold">
+                </div>
+              )}
+            </div>
+
+            {/* ✅ Orders Section */}
+            <div className="xl:w-2/3">
+              <OrdersTable
+                orders={orders}
+                loading={loading}
+                error={error}
+                markDone={markDone}
+              />
+
+              {/* In Progress Section */}
+              <div className="bg-white mt-8 rounded-xl shadow-lg overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-200">
+                  <h2 className="text-xl font-bold text-gray-800">
+                    In Progress Orders
+                  </h2>
+                  <p className="text-sm text-gray-600">
+                    Currently active laundry jobs
+                  </p>
+                </div>
+                <div className="p-6">
+                  {inProgressOrders.length === 0 ? (
+                    <p className="text-gray-500 text-center py-4">
+                      No ongoing orders.
+                    </p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {inProgressOrders.map((order) => (
+                        <li
+                          key={order._id}
+                          className="p-4 bg-gray-50 rounded-lg flex justify-between items-center"
+                        >
+                          <div>
+                            <p className="font-medium">
+                              {order.customerName} — {order.serviceType}
+                            </p>
+                            <p className="text-sm text-gray-600">
                               ₹{order.totalCost}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                                  order.paymentStatus === "Paid"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
-                                }`}
-                              >
-                                {order.paymentStatus}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              {/* ✅ Show button only if payment is Paid */}
-                              {order.paymentStatus === "Paid" && (
-                                <button
-                                  onClick={() => markDone(order._id)}
-                                  className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm"
-                                >
-                                  Mark Done
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                            </p>
+                          </div>
+                          {order.paymentStatus === "Paid" && (
+                            <button
+                              onClick={() => markDone(order._id)}
+                              className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm"
+                            >
+                              Mark Done
+                            </button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -250,45 +292,99 @@ export default function LaundryPortal() {
   );
 }
 
-// ✅ Simple stat card helper
-function StatCard({ title, value, color, darkMode }) {
+// ✅ Reusable Components
+function StatCard({ title, value, color }) {
   const colorClasses = {
-    blue: { light: "text-blue-500", dark: "text-blue-400" },
-    yellow: { light: "text-yellow-500", dark: "text-yellow-400" },
-    green: { light: "text-green-500", dark: "text-green-400" },
-    purple: { light: "text-purple-500", dark: "text-purple-400" },
+    blue: "text-blue-500",
+    yellow: "text-yellow-500",
+    green: "text-green-500",
+    purple: "text-purple-500",
   };
+  return (
+    <div className="bg-white p-6 rounded-xl shadow-lg border-l-4 border-gray-100">
+      <p className="text-sm font-medium text-gray-500">{title}</p>
+      <p className={`text-2xl font-bold ${colorClasses[color]}`}>{value}</p>
+    </div>
+  );
+}
+
+function OrdersTable({ orders, loading, error, markDone }) {
+  if (loading) return <div className="text-center py-6">Loading orders...</div>;
+  if (error) return <div className="text-center text-red-600 py-6">{error}</div>;
+  if (!orders.length)
+    return <div className="text-center text-gray-500 py-6">No orders found.</div>;
 
   return (
-    <div
-      className={`p-4 lg:p-6 rounded-xl shadow-lg border-l-4 ${
-        darkMode ? "bg-gray-800" : "bg-white"
-      }`}
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <p
-            className={`text-xs lg:text-sm font-medium ${
-              darkMode ? "text-gray-300" : "text-gray-600"
-            }`}
-          >
-            {title}
-          </p>
-          <p
-            className={`text-xl lg:text-3xl font-bold ${
-              darkMode ? "text-gray-200" : "text-gray-800"
-            }`}
-          >
-            {value}
-          </p>
-        </div>
-        <div
-          className={`text-lg lg:text-2xl font-bold ${
-            darkMode ? colorClasses[color].dark : colorClasses[color].light
-          }`}
-        >
-          {title.split(" ")[0]}
-        </div>
+    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+      <div className="px-6 py-4 border-b border-gray-200">
+        <h2 className="text-xl font-bold text-gray-800">All Orders</h2>
+        <p className="text-sm text-gray-600">View and manage all laundry orders</p>
+      </div>
+
+      <div className="p-6 overflow-x-auto">
+        <table className="w-full min-w-[800px]">
+          <thead className="bg-gray-50">
+            <tr>
+              {["Customer", "Items", "Service", "Cost", "Payment", "Status", "Action"].map(
+                (header) => (
+                  <th
+                    key={header}
+                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                  >
+                    {header}
+                  </th>
+                )
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {orders.map((order) => (
+              <tr key={order._id} className="hover:bg-gray-50 transition">
+                <td className="px-6 py-4 font-medium text-gray-900">
+                  {order.customerName}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700">
+                  {order.items.join(", ")}
+                </td>
+                <td className="px-6 py-4">{order.serviceType}</td>
+                <td className="px-6 py-4 font-semibold">₹{order.totalCost}</td>
+                <td className="px-6 py-4">
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-medium ${
+                      order.paymentStatus === "Paid"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {order.paymentStatus || "Unpaid"}
+                  </span>
+                </td>
+                <td className="px-6 py-4">
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-medium ${
+                      order.laundryStatus === "Done"
+                        ? "bg-green-100 text-green-800"
+                        : "bg-yellow-100 text-yellow-800"
+                    }`}
+                  >
+                    {order.laundryStatus}
+                  </span>
+                </td>
+                <td className="px-6 py-4">
+                  {order.paymentStatus === "Paid" &&
+                    order.laundryStatus !== "Done" && (
+                      <button
+                        onClick={() => markDone(order._id)}
+                        className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-sm"
+                      >
+                        Mark Done
+                      </button>
+                    )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
